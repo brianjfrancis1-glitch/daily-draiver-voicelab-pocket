@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vl_bg">#050A14</color>
+    <color name="vl_cyan">#3FD4FF</color>
+    <style name="VoiceLabTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/vl_bg</item>
+        <item name="android:colorAccent">@color/vl_cyan</item>
+        <item name="android:colorPrimary">@color/vl_bg</item>
+        <item name="android:colorPrimaryDark">@color/vl_bg</item>
+    </style>
+</resources>

@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+app/libs/
+app/src/main/assets/kokoro/
+app/debug.keystore
+local.properties
+*.apk
+kokoro*.tar.bz2
+kokoro-*/

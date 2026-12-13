@@ -1,0 +1,75 @@
+name: Build Voice Lab Pocket
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SHERPA_VERSION: "1.12.40"
+      KOKORO_MODEL: "kokoro-int8-multi-lang-v1_0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Fetch the voice engine and the Kokoro voices (free, Apache 2.0)
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            mkdir -p app/libs app/src/main/assets/kokoro
+            curl -fsSL -o app/libs/sherpa-onnx.aar "https://github.com/k2-fsa/sherpa-onnx/releases/download/v${SHERPA_VERSION}/sherpa-onnx-${SHERPA_VERSION}.aar"
+            curl -fsSL -o kokoro.tar.bz2 "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/${KOKORO_MODEL}.tar.bz2"
+            tar -xjf kokoro.tar.bz2
+            M="${KOKORO_MODEL}"
+            cp -r "$M/model.int8.onnx" "$M/voices.bin" "$M/tokens.txt" "$M/lexicon-gb-en.txt" "$M/espeak-ng-data" "$M/LICENSE" app/src/main/assets/kokoro/
+            base64 -d app/debug.keystore.b64 > app/debug.keystore
+            du -sh app/src/main/assets/kokoro app/libs/sherpa-onnx.aar
+          } 2>&1 | tee fetch.log
+
+      - name: Build the APK
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee build.log
+
+      - name: Publish the APK as a release
+        if: success()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="VoiceLabPocket-build${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          ls -la "$APK"
+          gh release create "build-${{ github.run_number }}" "$APK" \
+            --title "Voice Lab Pocket - build ${{ github.run_number }}" \
+            --notes "Daily DrAiver Voice Lab, Pocket Edition. Offline Kokoro voices (Apache 2.0) via sherpa-onnx ${SHERPA_VERSION}. Download the APK on your phone, open it and allow installing from this source."
+
+      - name: Save the log for Clawd if anything failed
+        if: failure()
+        shell: bash
+        run: |
+          git config user.name "Clawd CI"
+          git config user.email "clawd-ci@users.noreply.github.com"
+          { echo "== run ${{ github.run_number }}"; cat fetch.log 2>/dev/null; echo "== build"; tail -n 400 build.log 2>/dev/null || echo "build did not start"; } > /tmp/ci-log.txt
+          git checkout --orphan ci-logs
+          git rm -rfq --cached . || true
+          cp /tmp/ci-log.txt ci-log.txt
+          git add ci-log.txt
+          git commit -qm "CI log for run ${{ github.run_number }}"
+          git push -f origin ci-logs
