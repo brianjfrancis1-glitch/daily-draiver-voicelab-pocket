@@ -182,7 +182,7 @@ class MainActivity : Activity() {
         // Batch row: two buttons of equal size and weight.
         val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
         openBtn = button("Open text file") { openTextFile() }
-        batchBtn = button("Record each line") { batch() }
+        batchBtn = button("Record batch") { batch() }
         listOf(openBtn, batchBtn).forEachIndexed { i, b ->
             row2.addView(b, LinearLayout.LayoutParams(0, dp(54), 1f).apply { if (i > 0) marginStart = dp(10) })
         }
@@ -374,7 +374,7 @@ class MainActivity : Activity() {
             val text = contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }.take(200_000)
             input.setText(text)
             val n = text.lines().count { it.isNotBlank() }
-            setStatus("Loaded $n lines. Choose a voice, then tap Record each line.")
+            setStatus("Loaded $n lines. Choose a voice, then tap Record batch.")
         } catch (t: Throwable) { setStatus("Couldn't open that file: ${t.message}") }
     }
 
